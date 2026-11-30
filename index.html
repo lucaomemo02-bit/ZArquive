@@ -231,10 +231,18 @@ select option{background:#222;color:#fff}
 @keyframes zin{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 @keyframes spo{to{opacity:0;visibility:hidden}}
 #t{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:20px;font-size:13px;display:none;z-index:12;max-width:88%;text-align:center}
+#con{position:fixed;left:0;right:0;bottom:0;height:70vh;z-index:20;transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.9,.25,1);border-radius:24px 24px 0 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;background:rgba(14,14,18,.97);color:#e6e6ea;border:1px solid rgba(255,255,255,.12);box-shadow:0 -10px 40px rgba(0,0,0,.45)}
+#con.on{transform:none}
+.cgrip{width:40px;height:5px;border-radius:9px;background:rgba(255,255,255,.3);margin:0 auto 8px}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:15px}
+.btn-s{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;font:600 12px system-ui}
+#conTx{flex:1;margin:0;overflow:auto;-webkit-user-select:text;user-select:text;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#d6f5d6}
+#cbtn{margin-left:auto;flex:none}
+#con .cgrip,#con .ch{touch-action:none;cursor:grab}
 </style></head>
 <body>
 <div id="sp"><div class="sp-w"><span class="sp-g mi"></span><svg class="sp-z" viewBox="0 0 100 100"><path pathLength="400" d="M16 20h66l-3 9L40 70h44l-8 10H14l4-9 40-41H15zM66 86l16-10-8 12z"/></svg></div></div>
-<header><div class="logo gl"><svg viewBox="0 0 100 100"><path d="M16 20h66l-3 9L40 70h44l-8 10H14l4-9 40-41H15zM66 86l16-10-8 12z"/></svg></div><h1>ZArquive<small id="info">0 itens</small></h1></header>
+<header><div class="logo gl"><svg viewBox="0 0 100 100"><path d="M16 20h66l-3 9L40 70h44l-8 10H14l4-9 40-41H15zM66 86l16-10-8 12z"/></svg></div><h1>ZArquive<small id="info">0 itens</small></h1><button id="cbtn" class="btn-s">Console</button></header>
 
 <div id="pages"><div id="strip"><section class="pg-s" id="vf" style="display:flex;flex-direction:column">
 <input class="srch gl" id="q" type="search" placeholder="Buscar nesta pasta">
@@ -252,6 +260,7 @@ select option{background:#222;color:#fff}
 </div>
 
 <div id="pg" class="gl"><div><span id="pgl"></span><b id="pgp"></b></div><div class="bar"><i id="pgb"></i></div></div>
+<div id="con"><div class="cgrip"></div><div class="ch"><b>Console</b><span><button id="ccp" class="btn-s">Copiar</button> <button id="ccl" class="btn-s">Limpar</button> <button id="cx" class="btn-s">Fechar</button></span></div><pre id="conTx"></pre></div>
 <div id="m"></div><div id="t"></div>
 <input type="file" id="fi" multiple hidden><input type="file" id="fd" webkitdirectory hidden>
 
@@ -274,9 +283,43 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
 const clean=n=>n.split('/').filter(s=>s&&s!=='..'&&s!=='.').join('/')+(n.endsWith('/')?'/':'');
 const kind=n=>{const e=ext(n);return e==='jar'?'jar':ARC.has(e)?'archive':IMG.has(e)?'image':VID.has(e)?'video':AUD.has(e)?'audio':e==='pdf'?'pdf':TXT.has(e)?'text':'bin'};
-const P={folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',text:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',pdf:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 17v-5h1.6a1.5 1.5 0 0 1 0 3H9"/>',bin:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M10 12l-2 2 2 2M14 12l2 2-2 2"/>',archive:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 3v3M12 8v2M12 12v2"/><rect x="10" y="15" width="4" height="4" rx="1"/>',jar:'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',audio:'<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',add:'<path d="M12 5v14M5 12h14"/>',all:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',pack:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',unpack:'<path d="M4 10l8-4 8 4v8l-8 3-8-3z"/><path d="M12 2v8M9 5l3-3 3 3"/>',ren:'<path d="M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',del:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>',folderNew:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v5M9.5 12.5h5"/>'};
+const P={folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',text:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',pdf:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 17v-5h1.6a1.5 1.5 0 0 1 0 3H9"/>',bin:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M10 12l-2 2 2 2M14 12l2 2-2 2"/>',archive:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 3v3M12 8v2M12 12v2"/><rect x="10" y="15" width="4" height="4" rx="1"/>',jar:'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',audio:'<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',add:'<path d="M12 5v14M5 12h14"/>',all:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',pack:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',unpack:'<path d="M4 10l8-4 8 4v8l-8 3-8-3z"/><path d="M12 2v8M9 5l3-3 3 3"/>',ren:'<path d="M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',del:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>',build:'<path d="M5 19l8-8"/><path d="M13 5l6 6-3 3-6-6z"/>',folderNew:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v5M9.5 12.5h5"/>'};
 const I=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||P[kind(n)]||P.bin)+'</svg>';
 
+const LOG=[];
+function log(msg,kind){const t=new Date().toLocaleTimeString('pt-BR');const tag=kind==='err'?'ERRO':kind==='ok'?'OK':'INFO';LOG.push(`[${t}] ${tag}  ${msg}`);if(LOG.length>3000)LOG.shift();const c=$('#conTx');if(c){c.textContent=LOG.join('\n');c.scrollTop=c.scrollHeight}
+ if(kind==='err'){openConsole();if(NATIVE){try{AB.error(String(msg))}catch(e){}}else if('Notification' in window&&Notification.permission==='granted'){try{new Notification('ZArquive — erro',{body:String(msg),tag:'zq-err'})}catch(e){}}}}
+function openConsole(){$('#con').classList.add('on')}
+function closeCon(){$('#con').classList.remove('on')}
+window.openConsole=openConsole;
+(()=>{const C=$('#con');let y0=0,on=0;
+C.addEventListener('pointerdown',e=>{if(!e.target.closest('.cgrip,.ch')||e.target.closest('button'))return;on=1;y0=e.clientY;C.style.transition='none';try{C.setPointerCapture(e.pointerId)}catch(_){}});
+C.addEventListener('pointermove',e=>{if(!on)return;const dy=Math.max(0,e.clientY-y0);C.style.transform=`translateY(${dy}px)`});
+const end=e=>{if(!on)return;on=0;const dy=e.clientY-y0;C.style.transition='';C.style.transform='';if(dy>120)closeCon()};
+C.addEventListener('pointerup',end);C.addEventListener('pointercancel',end)})();
+$('#cbtn').onclick=openConsole;$('#cx').onclick=closeCon;
+$('#ccl').onclick=()=>{LOG.length=0;$('#conTx').textContent=''};
+$('#ccp').onclick=()=>{const t=LOG.join('\n');const fb=()=>{const r=document.createRange();r.selectNodeContents($('#conTx'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('Texto selecionado: copie manualmente')};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('Console copiado'),fb)}else fb()};
+const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=no;f.readAsDataURL(b)});
+async function runBuild(o){
+ openConsole();
+ if(!NATIVE){log('Compilar no aparelho só funciona no app ZArquive instalado (APK). Este navegador não tem compilador.','err');return}
+ let items=selFiles();if(!items.length)items=[...F.keys()].filter(p=>p.startsWith(cwd));
+ if(!items.length){log('Nada para compilar nesta pasta.','err');return}
+ log('Compilando no aparelho: '+items.length+' arquivo(s), tipo '+o.type);
+ try{prog('Empacotando projeto',0);
+  const z=new JSZip();for(const p of items)z.file(p.slice(cwd.length),F.get(p));
+  const zb=await z.generateAsync({type:'blob',compression:'DEFLATE'},m=>prog('Empacotando projeto',m.percent));
+  AB.compile(JSON.stringify(o),await b64(zb))}catch(e){pend();log('Erro ao preparar o projeto: '+e.message,'err')}}
+window.zqLog=(l,e)=>{LOG.push((e?'ERRO  ':'')+l);if(LOG.length>3000)LOG.shift();const c=$('#conTx');if(c){c.textContent=LOG.join('\n');c.scrollTop=c.scrollHeight}};
+window.zqProg=(l,p)=>prog(l,p);
+window.zqDone=(ok,name)=>{
+ if(!ok){pend();log('A compilação falhou. Veja o console acima e copie o erro se precisar.','err');return}
+ const r=AB.readResult(name);if(!r){pend();log('Não consegui ler o arquivo gerado: '+name,'err');return}
+ const bin=atob(r),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ F.set('Compilados/'+name,new Blob([u]));pend('Compilado: '+name);log('Compilado: Compilados/'+name+' ('+fmt(u.length)+')','ok');
+ cwd='Compilados/';sel.clear();render();
+ if(/\.apk$/.test(name)){closeCon();modal(`<h2>${I('build')} APK pronto</h2><p style="color:var(--mut);margin:0">${esc(name)} · ${fmt(u.length)}</p><div class="btns"><button onclick="closeM()">Fechar</button><button class="p" id="ins">Instalar</button></div>`);$('#ins').onclick=()=>{closeM();AB.install(name)}}};
 function toast(s){const t=$('#t');t.textContent=s;t.style.display='block';clearTimeout(toast.i);toast.i=setTimeout(()=>t.style.display='none',3200)}
 function modal(h){const m=$('#m'),w=m.classList.contains('on');m.innerHTML='<div class="sheet'+(w?' still':'')+'">'+h+'</div>';m.classList.add('on')}
 function closeM(){const m=$('#m');m.classList.remove('on');m.innerHTML='';(closeM.u||[]).forEach(URL.revokeObjectURL);closeM.u=[]}
@@ -304,9 +347,9 @@ function render(){
  const row=(p,d)=>`<div class="row${sel.has(p)?' on':''}" data-p="${esc(p)}"><span class="chk"></span><span class="ic" data-t="${d?'folder':kind(p)}">${I(d?'folder':kind(p))}</span><div class="nm"><b>${esc(base(p))}</b><small>${d?fmt(dsize(p)):fmt(F.get(p).size)+' · '+(ext(p)||'arquivo').toUpperCase()}</small></div>${d?'<span class="chev">›</span>':''}</div>`;
  $('#list').innerHTML=dirs.length+fl.length?dirs.map(d=>row(d,1)).join('')+fl.map(p=>row(p,0)).join(''):`<div class="empty">${q?'Nada encontrado.':'Nenhum arquivo aqui.<br>Toque em Adicionar para começar.'}</div>`;
  $('#info').textContent=`${F.size} arquivo(s) · ${fmt([...F.values()].reduce((a,b)=>a+b.size,0))}`;
- const n=sel.size,acts=[['add','Adicionar','main'],['pack','Compactar'],['unpack','Extrair'],['ren','Renomear'],['dl','Baixar'],['del','Excluir'],['all','Tudo']];
+ const n=sel.size,acts=[['add','Adicionar','main'],['pack','Compactar'],['build','Compilar'],['unpack','Extrair'],['ren','Renomear'],['dl','Baixar'],['del','Excluir'],['all','Tudo']];
  $('#nav').innerHTML=acts.map(([a,t,c])=>`<button class="${c||''}" data-a="${a}">${I(a)}${t}</button>`).join('');
- $$('#nav [data-a]').forEach(b=>{const a=b.dataset.a;b.disabled=(a==='ren'&&n!==1)||(['dl','del'].includes(a)&&!n)||(a==='pack'&&!F.size)||(a==='unpack'&&!(n&&[...sel].every(p=>!p.endsWith('/')&&ARC.has(ext(p)))))});
+ $$('#nav [data-a]').forEach(b=>{const a=b.dataset.a;b.disabled=(a==='ren'&&n!==1)||(['dl','del'].includes(a)&&!n)||(a==='pack'&&!F.size)||(a==='build'&&!F.size)||(a==='unpack'&&!(n&&[...sel].every(p=>!p.endsWith('/')&&ARC.has(ext(p)))))});
  persist()}
 $('#bc').onclick=e=>{const b=e.target.closest('button');if(b){cwd=b.dataset.p;sel.clear();render()}};
 $('#q').oninput=e=>{q=e.target.value;render()};
@@ -361,9 +404,9 @@ async function readArc(p){const u=new Uint8Array(await F.get(p).arrayBuffer());
  if(t!==u)return[{n:base(p).replace(/\.gz$/i,''),d:false,s:t.length,g:async()=>new Blob([t])}];
  throw Error('Formato não suportado. RAR e 7z precisam de um motor nativo.')}
 async function extract(p){const dest=p.slice(0,p.lastIndexOf('/')+1)+base(p).replace(/\.(tar\.gz|tgz|[^.]+)$/i,'')+'/';
- const L=await readArc(p);let n=0,i=0;prog('Extraindo '+base(p),0);
+ log('Extraindo '+base(p));const L=await readArc(p);let n=0,i=0;prog('Extraindo '+base(p),0);
  for(const e of L){prog('Extraindo '+base(p),100*++i/L.length);const c=clean(e.n);if(!c)continue;if(e.d||c.endsWith('/'))D.add(dest+c);else{F.set(dest+c,await e.g());n++}}
- cwd=dest;sel.clear();render();pend('Extraído: '+base(p));toast(n+' arquivo(s) extraído(s)')}
+ log('Extraído '+n+' arquivo(s) em '+dest,'ok');cwd=dest;sel.clear();render();pend('Extraído: '+base(p));toast(n+' arquivo(s) extraído(s)')}
 async function openArc(p){try{const L=await readArc(p);
  modal(`<h2>${I(kind(p))} ${esc(base(p))}</h2><pre>${esc(L.slice(0,400).map(e=>e.n+(e.d?'':'  ('+fmt(e.s)+')')).join('\n'))}${L.length>400?'\n… +'+(L.length-400)+' itens':''}</pre><div class="btns"><button onclick="closeM()">Fechar</button><button class="p" id="ex">Extrair aqui</button></div>`);
  $('#ex').onclick=()=>{closeM();extract(p).catch(er=>{pend();toast(er.message)})}}catch(er){toast(er.message)}}
@@ -394,10 +437,13 @@ async function save(paths){
   const d=window.claude&&await claude.use('downloads');
   if(d){pend();await d.save({filename:name,data});notify('Download concluído: '+name,100,1)}
   else{dlWeb(name,data);pend('Baixado: '+name)}
- }catch(e){pend();if(e.code!=='declined')toast('Não foi possível baixar: '+(e.code||e.message))}}
+ }catch(e){pend();log('Erro ao baixar: '+(e.message||e.code),'err');if(e.code!=='declined')toast('Não foi possível baixar: '+(e.code||e.message))}}
 
 // ---------- ações
 const A={
+ build(){const nm=sel.size===1?base([...sel][0]).replace(/\.[^.]*$/,''):(cwd?base(cwd):'app');
+  modal(`<h2>${I('build')} Compilar</h2><label>Tipo</label><select id="bt"><option value="auto">Automático</option><option value="jar">JAR (Java)</option><option value="apk">APK (Android simples)</option></select><label>Nome do arquivo</label><input id="bn" value="${esc(nm)}"><label>Main-Class (JAR, opcional)</label><input id="bm" placeholder="com.exemplo.Main"><label>Pacote (APK, opcional)</label><input id="bp" placeholder="com.exemplo.app"><small style="color:var(--mut);display:block;margin-top:10px">Compila no aparelho, só Java. O APK ainda não aceita recursos (res/).</small><div class="btns"><button onclick="closeM()">Cancelar</button><button class="p" id="bg">Compilar</button></div>`);
+  $('#bg').onclick=()=>{const o={type:$('#bt').value,name:$('#bn').value.trim()||'app',main:$('#bm').value.trim(),package:$('#bp').value.trim(),minSdk:24};closeM();runBuild(o)}},
  add(){modal(`<h2>Adicionar</h2><button class="opt" id="o1">${I('file')} Escolher arquivos</button><button class="opt" id="o2">${I('folder')} Escolher pasta inteira</button><button class="opt" id="o3">${I('text')} Novo arquivo de texto</button><button class="opt" id="o4">${I('folderNew')} Nova pasta</button>`);
   $('#o1').onclick=()=>{closeM();$('#fi').click()};$('#o2').onclick=()=>{closeM();$('#fd').click()};
   $('#o3').onclick=()=>{closeM();ask('Nome do arquivo','novo.txt',n=>{F.set(cwd+clean(n),new Blob([''],{type:'text/plain'}));render()},'Criar')};
@@ -412,8 +458,8 @@ const A={
 <div class="btns"><button onclick="closeM()">Cancelar</button><button class="p" id="go">Compactar</button></div>`);
   const sync=()=>$('#jm').style.display=$('#pf').value==='jar'?'block':'none';$('#pf').onchange=sync;sync();
   $('#go').onclick=async()=>{const f=$('#pf').value,name=$('#pn').value.trim()||'arquivo',l=+$('#pl').value,mc=$('#pc').value.trim();closeM();
-   try{const b=await pack(items,cwd,f,l,mc,name),out=cwd+clean(name)+'.'+f;F.set(out,b);sel.clear();render();pend('Criado: '+base(out));toast('Criado: '+base(out)+' ('+fmt(b.size)+')')}catch(e){pend();toast('Erro: '+e.message)}}},
- async unpack(){for(const p of [...sel])try{await extract(p)}catch(e){pend();toast(e.message)}},
+   log('Compactando '+name+'.'+f+' com '+items.length+' arquivo(s)');try{const b=await pack(items,cwd,f,l,mc,name),out=cwd+clean(name)+'.'+f;log('Criado: '+out+' ('+fmt(b.size)+')','ok');F.set(out,b);sel.clear();render();pend('Criado: '+base(out));toast('Criado: '+base(out)+' ('+fmt(b.size)+')')}catch(e){pend();log('Erro ao compactar: '+e.message,'err');toast('Erro: '+e.message)}}},
+ async unpack(){for(const p of [...sel])try{await extract(p)}catch(e){pend();log('Erro ao extrair '+base(p)+': '+e.message,'err');toast(e.message)}},
  ren(){const p=[...sel][0],d=p.endsWith('/');
   ask('Renomear (use / para mover)',base(p),v=>{const np=p.slice(0,p.length-base(p).length-(d?1:0))+clean(v).replace(/\/?$/,d?'/':'');
    if(np===p)return;if(F.has(np)||D.has(np))return toast('Já existe um item com esse nome');
@@ -470,7 +516,7 @@ function rsRaw(){
   <div class="it" style="display:block"><button class="btn" data-act="reset">Restaurar padrões</button></div>
  </div>
  <div class="grp gl"><h3>Sobre</h3>
-  <div class="it"><div>ZArquive<small>Versão 1.1.0</small></div><span class="mi b" style="width:28px;height:28px;margin:0"></span></div>
+  <div class="it"><div>ZArquive<small>Versão 1.3.0</small></div><span class="mi b" style="width:28px;height:28px;margin:0"></span></div>
   <div class="it"><div>Compacta, extrai, renomeia e abre arquivos<small>Dados salvos no próprio aparelho</small></div></div>
  </div>`}
 $('#vs').onclick=e=>{const b=e.target.closest('button'),s=e.target.closest('[data-sw]'),sg=e.target.closest('.seg button');
